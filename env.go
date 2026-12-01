@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -20,7 +21,7 @@ var (
 	GOMOD   = Env["GOMOD"]
 )
 
-// GoVer erturns the go version.
+// GoVer returns the go version.
 func GoVer() string {
 	cmd := exec.Command("go", "version")
 	cmd.Env = os.Environ()
@@ -29,34 +30,27 @@ func GoVer() string {
 	cmd.Stderr = os.Stderr
 
 	if err := cmd.Run(); err != nil {
-		fmt.Fprint(os.Stderr, err.Error())
+		fmt.Fprintln(os.Stderr, err)
 	}
 
 	return strings.TrimSpace(buf.String())
 }
 
-// GetEnv is uesd to get all go envs.
+// GetEnv returns the Go environment values shown in build diagnostics.
 func GetEnv() map[string]string {
-	env := make(map[string]string)
-
-	cmd := exec.Command("go", "env")
-	cmd.Env = os.Environ()
-	buf := &bytes.Buffer{}
-	cmd.Stdout = buf
+	cmd := exec.Command("go", "env", "-json", "GOROOT", "GOBIN", "GOPATH", "GOPROXY", "GOMOD")
 	cmd.Stderr = os.Stderr
-
-	if err := cmd.Run(); err != nil {
-		fmt.Fprint(os.Stderr, err.Error())
+	out, err := cmd.Output()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return nil
 	}
 
-	lines := strings.Split(buf.String(), "\n")
-	for _, line := range lines {
-		kv := strings.Split(strings.Replace(line, "set ", "", 1), "=")
-		if len(kv) > 1 {
-			env[strings.TrimSpace(kv[0])] = strings.TrimSpace(kv[1])
-		}
+	var env map[string]string
+	if err := json.Unmarshal(out, &env); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return nil
 	}
-
 	return env
 }
 

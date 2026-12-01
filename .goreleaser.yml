@@ -18,16 +18,16 @@ builds:
 
 archives:
   - id: default
-    builds:
+    ids:
       - default
     wrap_in_directory: true
-    format: tar.gz
+    formats: [tar.gz]
     format_overrides:
       - goos: windows
-        format: zip
+        formats: [zip]
 
 snapshot:
-  name_template: '{{ incpatch .Version }}-dev-{{.ShortCommit}}'
+  version_template: '{{ incpatch .Version }}-dev-{{.ShortCommit}}'
 
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"

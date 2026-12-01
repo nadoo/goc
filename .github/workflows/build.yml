@@ -7,39 +7,61 @@ on:
       - '*'
   pull_request:
 
+permissions:
+  contents: read
+
+env:
+  GORELEASER_VERSION: v2.20.3
+
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@v7.1.0
         with:
-          check-latest: true
-          go-version-file: "go.mod"
-          cache: true
+          go-version: stable
+          cache: false
 
       - name: Test
         run: go test -v .
 
       - name: Build
-        uses: goreleaser/goreleaser-action@v7
+        uses: goreleaser/goreleaser-action@v7.3.0
         if: "!startsWith(github.ref, 'refs/tags/')"
         with:
-          version: latest
+          version: ${{ env.GORELEASER_VERSION }}
           args: build --snapshot --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Release
-        uses: goreleaser/goreleaser-action@v7
-        if: startsWith(github.ref, 'refs/tags/')
+  release:
+    name: Release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 0
+      - name: Set up Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Release
+        uses: goreleaser/goreleaser-action@v7.3.0
+        with:
+          version: ${{ env.GORELEASER_VERSION }}
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

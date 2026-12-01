@@ -12,6 +12,8 @@ func showHelp() {
 		fmt.Printf("     %-12s%s\n", build.cmd+":", build.help)
 	}
 	fmt.Println()
+	fmt.Println("Cross-compiling with -race requires CGO_ENABLED=1 and CC set to a C compiler for the target.")
+	fmt.Println()
 	fmt.Println("Example:")
 	fmt.Println("     goc b")
 	fmt.Println("       -go build in current directory")

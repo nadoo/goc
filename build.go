@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -37,10 +38,10 @@ func builds() []build {
 		{"bmd", "darwin", "arm64", "", "", []string{"build", "-v", "-tags=dev", "-ldflags", "-X main.version=" + version}, "build mac dev package(-tags=dev)(arm64)"},
 		{"bmdr", "darwin", "arm64", "", "", []string{"build", "-v", "-tags=dev", "-race", "-ldflags", "-X main.version=" + version}, "build mac dev package(-tags=dev and -race)(arm64)"},
 
-		{"rw", "windows", "amd64", "", "", []string{"build", "-v", "-trimpath", "-ldflags", "-s -w -X main.version=" + version}, "release windows package(amd64)"},
+		{"rw", "windows", "amd64", "v1", "", []string{"build", "-v", "-trimpath", "-ldflags", "-s -w -X main.version=" + version}, "release windows package(amd64)"},
 		{"rw3", "windows", "amd64", "v3", "", []string{"build", "-v", "-trimpath", "-ldflags", "-s -w -X main.version=" + version}, "release windows package(amd64v3)"},
 		{"rw32", "windows", "386", "", "", []string{"build", "-v", "-trimpath", "-ldflags", "-s -w -X main.version=" + version}, "release windows package(x86)"},
-		{"rl", "linux", "amd64", "", "", []string{"build", "-v", "-trimpath", "-ldflags", "-s -w -X main.version=" + version}, "release linux package(amd64)"},
+		{"rl", "linux", "amd64", "v1", "", []string{"build", "-v", "-trimpath", "-ldflags", "-s -w -X main.version=" + version}, "release linux package(amd64)"},
 		{"rl3", "linux", "amd64", "v3", "", []string{"build", "-v", "-trimpath", "-ldflags", "-s -w -X main.version=" + version}, "release linux package(amd64v3)"},
 		{"rl32", "linux", "386", "", "", []string{"build", "-v", "-trimpath", "-ldflags", "-s -w -X main.version=" + version}, "release linux package(x86)"},
 		{"rla", "linux", "arm64", "", "", []string{"build", "-v", "-trimpath", "-ldflags", "-s -w -X main.version=" + version}, "release linux package(arm64)"}, // arm64 == arm v8
@@ -58,10 +59,11 @@ func builds() []build {
 }
 
 // Build is used to execute build commands.
-func Build(b build, args ...string) {
+func Build(b build, args ...string) int {
 	cmd := exec.Command("go", args...)
 	cmd.Env = os.Environ()
 	cmd.Dir = b.dir
+	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
@@ -102,7 +104,30 @@ func Build(b build, args ...string) {
 
 	fmt.Println("\n-Exec outputs:\n-----")
 
-	if err := cmd.Run(); err != nil {
-		fmt.Fprint(os.Stderr, err.Error())
+	err := cmd.Run()
+	if err == nil {
+		return 0
 	}
+	fmt.Fprintln(os.Stderr, err)
+	if (b.os != runtime.GOOS || b.arch != runtime.GOARCH) && usesRace(args) {
+		fmt.Fprintf(os.Stderr, "Cross-compiling with -race for %s/%s requires CGO_ENABLED=1 and CC set to a C compiler for that target.\n", b.os, b.arch)
+	}
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && exitErr.ExitCode() > 0 {
+		return exitErr.ExitCode()
+	}
+	return 1
+}
+
+func usesRace(args []string) bool {
+	enabled := false
+	for _, arg := range args {
+		switch arg {
+		case "-race", "-race=true":
+			enabled = true
+		case "-race=false":
+			enabled = false
+		}
+	}
+	return enabled
 }

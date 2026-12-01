@@ -5,10 +5,10 @@
 // const goarchList = "386 amd64 amd64p32 arm armbe arm64 arm64be ppc64 ppc64le mips mipsle mips64 mips64le mips64p32 mips64p32le ppc riscv riscv64 s390 s390x sparc sparc64 wasm "
 
 // for arm:
-// https://github.com/golang/go/wiki/GoArm
+// https://go.dev/wiki/GoArm
 
 // for amd64
-// https://github.com/golang/go/wiki/MinimumRequirements#amd64
+// https://go.dev/wiki/MinimumRequirements#amd64
 
 package main
 
@@ -27,18 +27,23 @@ func main() {
 	}
 
 	cmd := os.Args[1]
-	dir, _ := os.Getwd()
+	dir, err := os.Getwd()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	SetVer(dir)
 
 	for _, b := range builds() {
 		if b.cmd == cmd {
 			b.dir = dir
 			b.args = append(b.args, os.Args[2:]...)
-			Build(b, b.args...)
+			os.Exit(Build(b, b.args...))
 			return
 		}
 	}
 
 	showHelp()
-	fmt.Fprint(os.Stderr, "unknown command: "+cmd)
+	fmt.Fprintln(os.Stderr, "unknown command: "+cmd)
+	os.Exit(2)
 }

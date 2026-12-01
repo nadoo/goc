@@ -62,3 +62,9 @@ Change current directory to your package dir, then: `goc COMMAND [ARGS]`
     i:          install package to `GOBIN` or `GOPATH/bin`
     c:          clean package
     ```
+
+When cross-compiling with `-race` (for example, `goc bldr` on macOS), set
+`CGO_ENABLED=1` and set `CC` to a C compiler for the target OS and architecture.
+
+The `rl` and `rw` release commands target AMD64 v1. Use `rl3` or `rw3` to
+target AMD64 v3.
